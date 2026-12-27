@@ -3,6 +3,7 @@ name: Compilar APK
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -47,6 +48,7 @@ jobs:
           path: DOMino-Galeria.apk
 
       - name: Publicar en Releases
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -56,3 +58,17 @@ jobs:
             --title "DOMino Galería — última versión" \
             --notes "APK compilada automáticamente desde ${GITHUB_SHA::7}. Descargala desde el teléfono e instalala." \
             --latest
+
+      # Las pruebas salen aparte, sin tocar «última versión», que es la que descarga DOM Store
+      - name: Publicar la prueba
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv DOMino-Galeria.apk DOMino-Galeria-prueba.apk
+          gh release delete prueba --yes --cleanup-tag || true
+          gh release create prueba DOMino-Galeria-prueba.apk \
+            --target "${{ github.event.pull_request.head.sha }}" \
+            --title "DOMino Galería — prueba" \
+            --notes "APK de prueba, todavía sin publicar en DOM Store." \
+            --prerelease --latest=false
